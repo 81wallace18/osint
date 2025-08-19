@@ -1,4 +1,5 @@
 import click
+from src.robin import config
 from src.robin.cli.commands import cli_commands
 from src.robin.ui.app import ui_commands
 

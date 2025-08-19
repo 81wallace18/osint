@@ -1,4 +1,5 @@
 import click
+from .. import config
 from yaspin import yaspin
 from datetime import datetime
 from ..core.scrape import scrape_multiple
