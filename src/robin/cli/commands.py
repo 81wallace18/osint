@@ -11,6 +11,7 @@ from ..config.llm_config import LLM_PROVIDERS, ALL_LLM_MODELS # New import
 def _get_llm_model_choice(model_arg: str | None) -> str:
     """
     Handles interactive LLM model selection if not provided via CLI argument.
+    Allows selection by number.
     """
     if model_arg and model_arg in ALL_LLM_MODELS:
         return model_arg
@@ -18,12 +19,15 @@ def _get_llm_model_choice(model_arg: str | None) -> str:
     click.echo("\nLLM model not specified or invalid. Please select a model:")
 
     # Present providers first
-    provider_names = list(LLM_PROVIDERS.keys())
-    provider_choice = click.prompt(
-        "Select an LLM provider",
-        type=click.Choice(provider_names),
-        show_choices=True
+    provider_options = list(LLM_PROVIDERS.keys())
+    for i, provider in enumerate(provider_options):
+        click.echo(f"{i+1}. {provider.capitalize()}")
+
+    provider_index = click.prompt(
+        "Select an LLM provider by number",
+        type=click.IntRange(1, len(provider_options))
     )
+    provider_choice = provider_options[provider_index - 1]
 
     # Present models for the chosen provider
     models_for_provider = LLM_PROVIDERS[provider_choice]["models"]
@@ -31,11 +35,15 @@ def _get_llm_model_choice(model_arg: str | None) -> str:
         click.echo(f"No models available for {provider_choice}.")
         return _get_llm_model_choice(None) # Restart selection
 
-    model_choice = click.prompt(
-        f"Select a model from {provider_choice}",
-        type=click.Choice(models_for_provider),
-        show_choices=True
+    click.echo(f"\nSelect a model from {provider_choice.capitalize()}:")
+    for i, model_name in enumerate(models_for_provider):
+        click.echo(f"{i+1}. {model_name}")
+
+    model_index = click.prompt(
+        "Select a model by number",
+        type=click.IntRange(1, len(models_for_provider))
     )
+    model_choice = models_for_provider[model_index - 1]
 
     # Check for API keys if required
     required_keys = LLM_PROVIDERS[provider_choice].get("config_keys", [])
@@ -46,6 +54,8 @@ def _get_llm_model_choice(model_arg: str | None) -> str:
             # Optionally, could prompt user to enter it or exit. For now, just warn.
 
     return model_choice
+
+choice
 
 
 @click.command() # Changed from @robin.command()
