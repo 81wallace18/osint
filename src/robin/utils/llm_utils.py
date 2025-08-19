@@ -4,6 +4,7 @@ from langchain_ollama import ChatOllama
 from langchain_anthropic import ChatAnthropic
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.callbacks.base import BaseCallbackHandler
+from ..config.llm_config import LLM_PROVIDERS # New import
 
 
 class BufferedStreamingHandler(BaseCallbackHandler):
@@ -40,34 +41,27 @@ _common_llm_params = {
 
 # Map input model choices (lowercased) to their configuration
 # Each config includes the class and any model-specific constructor parameters
-_llm_config_map = {
-    'gpt4o': {
-        'class': ChatOpenAI,
-        'constructor_params': {'model_name': 'gpt-4o'}
-    },
-    'gpt-4.1': { 
-        'class': ChatOpenAI,
-        'constructor_params': {'model_name': 'gpt-4.1'} 
-    },
-    'claude-3-5-sonnet-latest': {
-        'class': ChatAnthropic,
-        'constructor_params': {'model': 'claude-3-5-sonnet-latest'}
-    },
-    'llama3.1': { 
-        'class': ChatOllama,
-        'constructor_params': {'model': 'llama3.1'}
-    },
-    'gemini-2.5-flash': {
-        'class': ChatGoogleGenerativeAI,
-        'constructor_params': {'model': 'gemini-2.5-flash'}
-    }
-    # Add more models here easily:
-    # 'mistral7b': {
-    #     'class': ChatOllama,
-    #     'constructor_params': {'model': 'mistral:7b'}
-    # },
-    # 'gpt3.5': {
-    #      'class': ChatOpenAI,
-    #      'constructor_params': {'model_name': 'gpt-3.5-turbo'}
-    # }
-}
+_llm_config_map = {}
+for provider, data in LLM_PROVIDERS.items():
+    for model_name in data["models"]:
+        llm_class = None
+        constructor_params = {}
+
+        if provider == "openai":
+            llm_class = ChatOpenAI
+            constructor_params = {'model_name': model_name}
+        elif provider == "google":
+            llm_class = ChatGoogleGenerativeAI
+            constructor_params = {'model': model_name}
+        elif provider == "anthropic":
+            llm_class = ChatAnthropic
+            constructor_params = {'model': model_name}
+        elif provider == "ollama":
+            llm_class = ChatOllama
+            constructor_params = {'model': model_name}
+
+        if llm_class:
+            _llm_config_map[model_name] = {
+                'class': llm_class,
+                'constructor_params': constructor_params
+            }
