@@ -89,11 +89,8 @@ def _generate_final_string(results, truncate=False):
     final_str = []
     for i, res in enumerate(results):
         print(f"DEBUG: Processando link #{i+1}: {res.get('link')}")
-        print(f"Original link: {res['link']}")
-        truncated_link = re.sub(r"(?<=\.onion).*[^\\]", "", res["link"])
-        print(f"Truncated link: {truncated_link}")
-        title = re.sub(r"[^0-9a-zA-Z\\-\\.]", " ", res["title"])
-        print(f"Title: {title}")
+        truncated_link = re.sub(r"(?<=\.onion).*", "", res["link"])
+        title = re.sub(r"[^0-9a-zA-Z\-\.]", " ", res["title"])
         if truncated_link == "" and title == "":
             continue
 

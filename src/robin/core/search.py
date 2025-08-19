@@ -4,6 +4,7 @@ from bs4 import BeautifulSoup
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests.exceptions
 from src.robin.constants import USER_AGENTS, TOR_PROXIES
+from urllib.parse import urlparse
 
 SEARCH_ENGINE_ENDPOINTS = [
     "http://juhanurmihxlp77nkq76byazcldy2hlmovfu2epvl5ankdibsot4csyd.onion/search/?q={query}", # Ahmia
@@ -46,7 +47,7 @@ def fetch_search_results(endpoint, query):
             return links
         else:
             return []
-    except requests.exceptions.RequestException:
+    except (UnicodeError, requests.exceptions.RequestException):
         return []
 
 def search_dark_web(refined_query, max_workers=5):
