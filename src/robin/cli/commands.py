@@ -3,7 +3,7 @@ from .. import config
 from yaspin import yaspin
 from datetime import datetime
 from ..core.scrape import scrape_multiple
-from ..core.search import get_search_results
+from ..core.search import search_dark_web
 from ..core.llm import get_llm, refine_query, filter_results, generate_summary
 
 
@@ -46,10 +46,11 @@ def cli_commands(model, query, threads, output):
     with yaspin(text="Processing...", color="cyan") as sp:
         refined_query = refine_query(llm, query)
 
-        search_results = get_search_results(
+        search_results = search_dark_web(
             refined_query.replace(" ", "+"), max_workers=threads
         )
 
+        print(f"DEBUG: Chamando filter_results com {len(search_results)} resultados.")
         search_filtered = filter_results(llm, refined_query, search_results)
 
         scraped_results = scrape_multiple(search_filtered, max_workers=threads)
