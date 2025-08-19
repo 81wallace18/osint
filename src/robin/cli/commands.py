@@ -5,20 +5,60 @@ from datetime import datetime
 from ..core.scrape import scrape_multiple
 from ..core.search import search_dark_web
 from ..core.llm import get_llm, refine_query, filter_results, generate_summary
+from ..config.llm_config import LLM_PROVIDERS, ALL_LLM_MODELS # New import
+
+
+def _get_llm_model_choice(model_arg: str | None) -> str:
+    """
+    Handles interactive LLM model selection if not provided via CLI argument.
+    """
+    if model_arg and model_arg in ALL_LLM_MODELS:
+        return model_arg
+
+    click.echo("\nLLM model not specified or invalid. Please select a model:")
+
+    # Present providers first
+    provider_names = list(LLM_PROVIDERS.keys())
+    provider_choice = click.prompt(
+        "Select an LLM provider",
+        type=click.Choice(provider_names),
+        show_choices=True
+    )
+
+    # Present models for the chosen provider
+    models_for_provider = LLM_PROVIDERS[provider_choice]["models"]
+    if not models_for_provider:
+        click.echo(f"No models available for {provider_choice}.")
+        return _get_llm_model_choice(None) # Restart selection
+
+    model_choice = click.prompt(
+        f"Select a model from {provider_choice}",
+        type=click.Choice(models_for_provider),
+        show_choices=True
+    )
+
+    # Check for API keys if required
+    required_keys = LLM_PROVIDERS[provider_choice].get("config_keys", [])
+    for key in required_keys:
+        if not getattr(config, key, None):
+            click.echo(f"Warning: {key} is not set in your environment variables or .env file. "
+                       f"The selected model ({model_choice}) may not work without it.")
+            # Optionally, could prompt user to enter it or exit. For now, just warn.
+
+    return model_choice
 
 
 @click.command() # Changed from @robin.command()
 @click.option(
     "--model",
     "-m",
-    default="gpt4o",
-    show_default=True,
-    type=click.Choice(
-        ["gpt4o", "gpt-4.1", "claude-3-5-sonnet-latest", "llama3.1", "gemini-2.5-flash"]
-    ),
-    help="Select LLM model to use (e.g., gpt4o, claude sonnet 3.5, ollama models)",
+    type=str, # Changed to str, will handle choice dynamically
+    help="Select LLM model to use (e.g., gpt4o, claude-3-5-sonnet-latest, llama3.1, gemini-2.5-flash). "
+         "If not provided, an interactive selection will be presented.",
 )
-@click.option("--query", "-q", required=True, type=str, help="Dark web search query")
+@click.option(
+    "--query", "-q", required=True, type=str, help="Dark web search query"
+)
 @click.option(
     "--threads",
     "-t",
@@ -40,7 +80,8 @@ def cli_commands(model, query, threads, output):
     - robin --model claude-3-5-sonnet-latest --query "sensitive credentials exposure" --threads 8 --output filename\n
     - robin -m llama3.1 -q "zero days"\n
     """
-    llm = get_llm(model)
+    selected_model = _get_llm_model_choice(model)
+    llm = get_llm(selected_model)
 
     # Show spinner while processing the query
     with yaspin(text="Processing...", color="cyan") as sp:
