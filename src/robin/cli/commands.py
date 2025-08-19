@@ -55,8 +55,6 @@ def _get_llm_model_choice(model_arg: str | None) -> str:
 
     return model_choice
 
-choice
-
 
 @click.command() # Changed from @robin.command()
 @click.option(
